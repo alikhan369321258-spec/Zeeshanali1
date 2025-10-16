@@ -386,4 +386,203 @@ body.light input[type="text"], body.light input[type="email"], body.light textar
       el.style.opacity = '1';
       el.style.transform = 'translateY(0)';
     }, 260);
-  }, 2000); // every 2s change; transit
+  }, 2000); // every 2s change; transitions are quick (0.25s) so looks snappy
+})();
+
+/* ================ AI Intro Rotator (5 lines) ================ */
+(function(){
+  const lines = [
+    "Creating Ideas 💡",
+    "Turning Concepts into Code ⚙️",
+    "Designing Secure Cloud Systems ☁️",
+    "Ship Fast, Scale Safely 🚀",
+    "Bringing AI to Production 🧠"
+  ];
+  const el = document.getElementById('aiRotator');
+  let i = 0;
+  setInterval(()=>{
+    // fade small
+    el.style.transition = 'opacity .35s ease';
+    el.style.opacity = '0';
+    setTimeout(()=> {
+      i = (i+1) % lines.length;
+      el.textContent = lines[i];
+      el.style.opacity = '1';
+    }, 360);
+  }, 3500);
+})();
+
+/* ================ Theme Toggle (dark/light) saved in localStorage ================ */
+(function(){
+  const themeBtn = document.getElementById('themeToggle');
+  const body = document.body;
+  const key = 'zeeshan_theme';
+  function applyTheme(t){
+    if(t==='light') body.classList.add('light');
+    else body.classList.remove('light');
+    localStorage.setItem(key, t);
+  }
+  themeBtn.addEventListener('click', ()=> {
+    const current = localStorage.getItem(key) === 'light' ? 'light' : 'dark';
+    const next = current === 'light' ? 'dark' : 'light';
+    applyTheme(next);
+  });
+  // init
+  const stored = localStorage.getItem(key) || 'dark';
+  applyTheme(stored);
+})();
+
+/* ================ Background Music via WebAudio (gentle pad) ================ */
+  (function(){
+  // We generate a gentle ambient pad using WebAudio - no external file required.
+  let audioCtx = null;
+  let gainNode, osc1, osc2, lfo;
+  let isPlaying = false;
+  const btn = document.getElementById('musicToggle');
+
+  function startPad(){
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    gainNode = audioCtx.createGain();
+    gainNode.gain.value = 0.02; // very low volume
+    gainNode.connect(audioCtx.destination);
+
+    // Two detuned oscillators for a pad-ish sound
+    osc1 = audioCtx.createOscillator();
+    osc2 = audioCtx.createOscillator();
+    osc1.type = 'sine';
+    osc2.type = 'sine';
+    osc1.frequency.setValueAtTime(110, audioCtx.currentTime); // low A2-ish
+    osc2.frequency.setValueAtTime(132, audioCtx.currentTime); // slightly detuned
+
+    // small filter to soften
+    const filter = audioCtx.createBiquadFilter();
+    filter.type = 'lowpass';
+    filter.frequency.value = 600;
+
+    // gentle amplitude LFO for movement
+    lfo = audioCtx.createOscillator();
+    const lfoGain = audioCtx.createGain();
+    lfoGain.gain.value = 0.02;
+    lfo.frequency.value = 0.08; // slow wobble
+
+    lfo.connect(lfoGain);
+    lfoGain.connect(gainNode.gain);
+
+    osc1.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gainNode);
+
+    osc1.start();
+    osc2.start();
+    lfo.start();
+  }
+
+  function stopPad(){
+    try {
+      if(osc1) osc1.stop();
+      if(osc2) osc2.stop();
+      if(lfo) lfo.stop();
+      if(audioCtx) audioCtx.close();
+    } catch(e){}
+    audioCtx = null; osc1 = null; osc2 = null; lfo = null; gainNode = null;
+  }
+
+  btn.addEventListener('click', ()=>{
+    if(!isPlaying){
+      startPad();
+      isPlaying = true;
+      btn.classList.add('active');
+      btn.textContent = '🔊 Music: ON';
+    } else {
+      stopPad();
+      isPlaying = false;
+      btn.classList.remove('active');
+      btn.textContent = '🔇 Music: OFF';
+  }
+      });
+
+  // initial label
+  btn.textContent = '🔇 Music: OFF';
+})();
+
+<!-- Music Player -->
+<audio id="bgMusic" loop>
+  <source src="https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3" type="audio/mpeg">
+  Your browser does not support the audio element.
+</audio>
+
+<!-- Music Control Button -->
+<button id="musicBtn" style="position:fixed;bottom:20px;right:20px;padding:12px 18px;border-radius:12px;background:linear-gradient(90deg,#00bfff,#6b7ce4);color:#fff;border:none;cursor:pointer;z-index:1000;">
+  🔊 Play Music
+</button>
+/* ================ Mailto behavior: open user's mail app with prefilled content ================ */
+(function(){
+  const mailBtn = document.getElementById('mailtoBtn');
+  const mailDirect = document.getElementById('mailtoDirect');
+  const form = document.getElementById('contactForm');
+  const success = document.getElementById('successBox');
+
+  function openMailWithData(name, email, message){
+    const to = 'zeeshan786saith@gmail.com';
+    const subject = encodeURIComponent(`Portfolio enquiry from ${name || email}`);
+    const bodyLines = [
+      `Name: ${name || ''}`,
+      `Email: ${email || ''}`,
+      '',
+      'Message:',
+      message || ''
+    ];
+    const body = encodeURIComponent(bodyLines.join('\n'));
+    const mailto = `mailto:${to}?subject=${subject}&body=${body}`;
+    // open mail client
+    window.location.href = mailto;
+    // show success box (indicates mailto opened)
+    showSuccess();
+  }
+
+  function showSuccess(){
+    success.style.display = 'block';
+    success.style.opacity = '1';
+    // auto-hide after 3s
+    setTimeout(()=> {
+      success.style.transition = 'opacity .45s ease';
+      success.style.opacity = '0';
+      setTimeout(()=> { success.style.display = 'none'; success.style.opacity = '1'; }, 500);
+    }, 3000);
+  }
+
+  // when main Connect button clicked, scroll to contact section
+  mailBtn.addEventListener('click', function(e){
+    e.preventDefault();
+    document.getElementById('connect').scrollIntoView({behavior:'smooth', block:'center'});
+    // focus name input for convenience
+    setTimeout(()=> document.getElementById('cf_name').focus(), 700);
+  });
+
+  // mailtoDirect button opens mail app empty (or with subject)
+  mailDirect.addEventListener('click', ()=>{
+    const sampleSubject = encodeURIComponent('Quick enquiry - Portfolio');
+    window.location.href = `mailto:zeeshan786saith@gmail.com?subject=${sampleSubject}`;
+  });
+
+  // form submit behavior - instead of POST, open mailto with filled data
+  window.openMailClient = function(evt){
+    evt.preventDefault();
+    const name = document.getElementById('cf_name').value.trim();
+    const email = document.getElementById('cf_email').value.trim();
+    const message = document.getElementById('cf_message').value.trim();
+    if(!name || !email || !message){
+      alert('Please fill name, email and message before sending.');
+      return;
+    }
+    openMailWithData(name, email, message);
+  };
+})();
+
+/* ================ AI: optional enhancement placeholders ================ */
+/* If later you want to add: - share to LinkedIn button, - analytics, or - prefetch blog posts,
+   we can add those APIs here. For now these are placeholders. */
+
+</script>
+</body>
+</html>
